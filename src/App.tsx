@@ -43,6 +43,9 @@ const slideVariants = {
 
 export function App() {
   const [story, setStory] = useState<StoryConfig>(() => {
+    if (!DEFAULT_STORY_DATA.enableEditor) {
+      return DEFAULT_STORY_DATA;
+    }
     try {
       const saved = window.localStorage.getItem(STORAGE_STORY_KEY);
       if (saved) {
