@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Heart, MapPin, Music, Sparkles } from 'lucide-react';
 import { StoryConfig, TimelineMemory } from '../types';
 import { MediaFrame } from './MediaFrame';
@@ -21,10 +22,25 @@ export const MemorySlide: React.FC<MemorySlideProps> = ({
   onSelectMonth,
 }) => {
   const [mediaIdx, setMediaIdx] = useState(initialMediaIndex);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const noteRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMediaIdx(initialMediaIndex);
+    setNoteOpen(false);
   }, [memory.id, initialMediaIndex]);
+
+  const handleToggleNote = () => {
+    setNoteOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        window.setTimeout(() => {
+          noteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 120);
+      }
+      return next;
+    });
+  };
 
   const mediaList = [
     { mediaType: memory.mediaType, mediaSrc: memory.mediaSrc, posterSrc: memory.posterSrc, label: '1' },
@@ -156,16 +172,39 @@ export const MemorySlide: React.FC<MemorySlideProps> = ({
             {memory.caption}
           </p>
 
-          {/* Always-visible Private Secret Note (prominent & mobile-friendly!) */}
+          {/* Tap-to-reveal Private Secret Note (button always visible on mobile, text stays secret until tapped!) */}
           {memory.secretNote?.trim() && (
-            <div className="mt-2.5 rounded-2xl border border-[#f07aa8]/45 bg-gradient-to-br from-[#f07aa8]/22 via-[#9b59d0]/14 to-[#f2cf91]/12 px-3.5 py-2.5 shadow-[0_8px_24px_rgba(240,122,168,0.14)] sm:mt-4 sm:px-4 sm:py-3">
-              <p className="inline-flex items-center gap-1.5 font-sans text-[9px] font-semibold tracking-[0.22em] text-[#f2cf91] uppercase sm:text-[10px]">
-                <Sparkles className="h-3 w-3 text-[#f07aa8]" />
-                <span>Secret Note</span>
-              </p>
-              <p className="mt-0.5 font-serif text-[16px] italic leading-snug text-[#fff3f8] sm:mt-1 sm:text-lg">
-                “{memory.secretNote}”
-              </p>
+            <div ref={noteRef} className="mt-2.5 sm:mt-4">
+              <button
+                type="button"
+                onClick={handleToggleNote}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#f2cf91]/45 bg-gradient-to-r from-[#f07aa8]/22 via-[#9b59d0]/18 to-[#f2cf91]/18 px-4 py-2 font-sans text-[11px] font-medium tracking-[0.14em] text-[#fae7c3] uppercase shadow-[0_6px_20px_rgba(240,122,168,0.16)] transition hover:border-[#f07aa8]/75 active:scale-[0.98] sm:w-auto sm:py-2.5"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#f07aa8]" />
+                <span>{noteOpen ? 'Hide Secret Note' : 'Tap to Reveal Secret Note'}</span>
+              </button>
+
+              <AnimatePresence initial={false}>
+                {noteOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                    animate={{ opacity: 1, height: 'auto', marginTop: 10 }}
+                    exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="rounded-2xl border border-[#f07aa8]/45 bg-gradient-to-br from-[#f07aa8]/22 via-[#9b59d0]/14 to-[#f2cf91]/12 px-3.5 py-2.5 shadow-[0_8px_24px_rgba(240,122,168,0.14)] sm:px-4 sm:py-3">
+                      <p className="inline-flex items-center gap-1.5 font-sans text-[9px] font-semibold tracking-[0.22em] text-[#f2cf91] uppercase sm:text-[10px]">
+                        <Sparkles className="h-3 w-3 text-[#f07aa8]" />
+                        <span>Secret Note</span>
+                      </p>
+                      <p className="mt-0.5 font-serif text-[16px] italic leading-snug text-[#fff3f8] sm:mt-1 sm:text-lg">
+                        “{memory.secretNote}”
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )}
         </div>
